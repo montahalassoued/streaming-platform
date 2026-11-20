@@ -11,6 +11,7 @@ import { EmailVerificationTokenEntity } from "./entities/email-verification-toke
 import { PasswordResetTokenEntity } from "./entities/password-reset-token.entity";
 import { UserEntity } from "../users/entities/user.entity";
 import { AuthEmailService } from "./services/auth-email.service";
+import { getJwtSecret } from "../common/config/security.config";
 
 @Module({
   imports: [
@@ -22,7 +23,7 @@ import { AuthEmailService } from "./services/auth-email.service";
       PasswordResetTokenEntity,
     ]),
     JwtModule.register({
-      secret: process.env.JWT_SECRET ?? "dev-secret",
+      secret: getJwtSecret(),
       signOptions: { expiresIn: "1h" },
     }),
   ],

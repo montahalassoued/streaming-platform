@@ -10,6 +10,7 @@ import { ChatMessageReactionEntity } from "./entities/chat-message-reaction.enti
 import { RedisModule } from "../redis/redis.module";
 import { StreamsModule } from "../streams/streams.module";
 import { UserEntity } from "../users/entities/user.entity";
+import { getJwtSecret } from "../common/config/security.config";
 
 @Module({
   imports: [
@@ -19,7 +20,7 @@ import { UserEntity } from "../users/entities/user.entity";
       UserEntity,
     ]),
     JwtModule.register({
-      secret: process.env.JWT_SECRET ?? "dev-secret",
+      secret: getJwtSecret(),
     }),
     RedisModule,
     StreamsModule,

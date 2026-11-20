@@ -17,6 +17,8 @@ import { SubscriptionsModule } from "./subscriptions/subscriptions.module";
 import { RedisModule } from "./redis/redis.module";
 import { NotificationsModule } from "./notifications/notifications.module";
 import { WorkersModule } from "./workers/workers.module";
+import { HealthModule } from "./health/health.module";
+import { getDatabaseUrl } from "./common/config/environment.config";
 
 const bullImports = process.env.REDIS_URL
   ? [
@@ -30,7 +32,7 @@ const bullImports = process.env.REDIS_URL
   imports: [
     TypeOrmModule.forRoot({
       type: "postgres",
-      url: process.env.DATABASE_URL,
+      url: getDatabaseUrl(),
       autoLoadEntities: true,
       synchronize: false,
     }),
@@ -48,6 +50,7 @@ const bullImports = process.env.REDIS_URL
     VodsModule,
     WorkersModule,
     RedisModule,
+    HealthModule,
   ],
   controllers: [AppController],
   providers: [AppService],

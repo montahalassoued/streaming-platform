@@ -17,6 +17,14 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     return Boolean(this.client);
   }
 
+  async ping() {
+    if (!this.client) {
+      throw new Error("Redis is not configured");
+    }
+
+    return this.client.ping();
+  }
+
   async onModuleInit() {
     const url = process.env.REDIS_URL;
     if (!url) {

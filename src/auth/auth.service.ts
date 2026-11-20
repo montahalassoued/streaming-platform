@@ -20,6 +20,7 @@ import { EmailVerificationTokenEntity } from "./entities/email-verification-toke
 import { PasswordResetTokenEntity } from "./entities/password-reset-token.entity";
 import { AuthEmailService } from "./services/auth-email.service";
 import { JwtPayload } from "../common/types/auth.types";
+import { getRefreshTokenSecret } from "../common/config/security.config";
 
 const DEFAULT_EMAIL_VERIFICATION_TTL_HOURS = 24;
 const DEFAULT_PASSWORD_RESET_TTL_MINUTES = 60;
@@ -211,7 +212,10 @@ export class AuthService {
       throw new ForbiddenException("Invalid or expired reset token");
     }
 
-    const passwordHash = await bcrypt.hash(confirmPasswordResetDto.password, 10);
+    const passwordHash = await bcrypt.hash(
+      confirmPasswordResetDto.password,
+      10,
+    );
     user.passwordHash = passwordHash;
     user.refreshTokenHash = null;
     user.refreshTokenExpiresAt = null;
@@ -372,6 +376,6 @@ export class AuthService {
   }
 
   private getRefreshSecret() {
-    return process.env.JWT_REFRESH_SECRET ?? process.env.JWT_SECRET ?? "dev-secret";
+    return getRefreshTokenSecret();
   }
 }

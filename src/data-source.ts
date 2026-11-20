@@ -1,12 +1,13 @@
 import "dotenv/config";
 import path from "path";
 import { DataSource } from "typeorm";
+import { getDatabaseUrl } from "./common/config/environment.config";
 
 const srcPath = process.cwd();
 
 const dataSource = new DataSource({
   type: "postgres",
-  url: process.env.DATABASE_URL,
+  url: getDatabaseUrl(),
   synchronize: false,
   logging: false,
   entities: [path.join(srcPath, "src", "**", "*.entity.{ts,js}")],

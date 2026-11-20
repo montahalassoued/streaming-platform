@@ -18,6 +18,7 @@ import { ChatMessageWithUser } from "./chat.service";
 import { JoinStreamDto } from "./dto/join-stream.dto";
 import { LeaveStreamDto } from "./dto/leave-stream.dto";
 import { SendChatMessageDto } from "./dto/send-chat-message.dto";
+import { getJwtSecret } from "../common/config/security.config";
 
 @WebSocketGateway({ namespace: "/chat", cors: { origin: "*" } })
 export class ChatGateway
@@ -43,10 +44,9 @@ export class ChatGateway
     server.use((socket, next) => {
       const token =
         (socket.handshake.auth?.token as string | undefined) ??
-        (socket.handshake.headers?.authorization as string | undefined)?.replace(
-          /^Bearer /i,
-          "",
-        );
+        (
+          socket.handshake.headers?.authorization as string | undefined
+        )?.replace(/^Bearer /i, "");
 
       if (!token) {
         return next(new Error("Unauthorized"));
@@ -57,7 +57,7 @@ export class ChatGateway
           sub: string;
           username?: string;
           isAdmin?: boolean;
-        }>(token, { secret: process.env.JWT_SECRET ?? "dev-secret" });
+        }>(token, { secret: getJwtSecret() });
         socket.data.userId = payload.sub;
         socket.data.username = payload.username ?? null;
         next();
@@ -135,12 +135,10 @@ export class ChatGateway
         sub: string;
         username?: string;
         isAdmin?: boolean;
-      }>(token, { secret: process.env.JWT_SECRET ?? "dev-secret" });
+      }>(token, { secret: getJwtSecret() });
       client.data.userId = payload.sub;
       client.data.username = payload.username ?? null;
-      this.logger.log(
-        `Client connected: ${client.id} (user ${payload.sub})`,
-      );
+      this.logger.log(`Client connected: ${client.id} (user ${payload.sub})`);
     } catch {
       this.logger.warn(`Connection rejected (invalid token): ${client.id}`);
       client.disconnect();
