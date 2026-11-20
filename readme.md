@@ -1,139 +1,96 @@
 # Streaming Platform Backend
 
-NestJS backend for a streaming platform with TypeORM, PostgreSQL, auth, admin, streams, vods, donations, chat, and categories.
+NestJS backend for a streaming platform with PostgreSQL, Redis, JWT
+authentication, live streams, VODs, chat, subscriptions, donations, and
+notifications.
+
+## Architecture
+
+The project follows a modular-monolith approach with independently deployable
+workers and a separately deployable chat service as the platform grows.
+
+```text
+Clients
+   ↓
+Cloudflare / NGINX edge
+   ↓
+Modular API ─── PostgreSQL
+   │
+   ├── Redis: cache, presence, rate limiting, realtime coordination
+   ├── Transactional outbox
+   ├── Kafka: durable versioned domain events
+   └── Workers: VOD and background processing
+
+Chat service ─── Redis ─── Chat PostgreSQL
+
+Media plane: ingest → transcode → object storage → CDN
+```
+
+The core modules remain together until their boundaries and reliability
+guarantees are mature. Chat owns its messages, moderation, presence, and
+separate database. Redis is used for ephemeral realtime state, not as the
+durable source of truth for business events.
+
+See the detailed implementation roadmap in
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+![Streaming Platform Architecture](streaming-platform-architecture.png)
 
 ## Features
 
-- NestJS API with modular architecture
-- TypeORM entities and migrations
-- JWT authentication with local login strategy
-- Swagger API docs at `/api`
-- Seed script for demo data
-- Prettier and ESLint setup
-
-## ERD
-
-![Schema ERD](assets/schema_erd_revised_v2.svg)
+- Modular NestJS API
+- PostgreSQL with TypeORM migrations
+- JWT access and refresh tokens
+- Live stream lifecycle management
+- VOD processing
+- WebSocket chat
+- Redis caching and realtime coordination
+- Donations and subscriptions
+- In-app and email notification support
+- Swagger API documentation
 
 ## Requirements
 
 - Node.js 18+
 - npm
-- Neon PostgreSQL database
+- PostgreSQL
 - Redis
 
 ## Setup
 
-1. Install dependencies:
+Install dependencies:
 
 ```bash
 npm install
 ```
 
-2. Create a `.env` file with your Neon database and auth values:
-
-
-
-3. Run the build or start command you want:
-
-```bash
-npm run build
-```
-
-4. Start the app:
+Start the API:
 
 ```bash
 npm run start:dev
 ```
 
-5. Open the API docs:
-
-```text
-http://localhost:3000/api
-```
-
-## Scripts
-
-- `npm run build` - compile the project
-- `npm run start` - run the compiled app
-- `npm run start:dev` - run in watch mode
-- `npm run lint` - lint and fix source files
-- `npm run format` - format source files with Prettier
-- `npm run format:check` - check Prettier formatting
-- `npm run migration:create` - create a new TypeORM migration
-- `npm run migration:generate` - generate a TypeORM migration from entity changes
-- `npm run migration:run` - run pending migrations
-
-## Swagger
-
-After starting the server, open:
-
-```text
-http://localhost:3000/api
-```
-
-## Docker
-
-Build and run the API with Redis:
+Run the local API and Redis services with Docker:
 
 ```bash
 docker compose up --build
 ```
 
-The app will be available at `http://localhost:3000` and will use the values from your `.env` file.
+The API is available at `http://localhost:3000` and Swagger is available at
+`http://localhost:3000/api`.
 
-You can override the runtime with environment variables such as `DATABASE_URL`, `JWT_SECRET`, and `PORT`.
+## Database diagram
 
-If you also need the RTMP media stack:
+![Schema ERD](assets/schema_erd_revised_v2.svg)
+
+## Verification
+
+Run the build and automated tests:
 
 ```bash
-docker compose -f docker-compose.rtmp.yml up --build
+npm run build
+npm test
 ```
 
-## Project Structure
-
-- `src/auth` - authentication controllers, services, strategies, and DTOs
-- `src/users` - user entities, DTOs, and services
-- `src/categories` - category management
-- `src/streams` - stream management
-- `src/vods` - VOD management
-- `src/chat` - chat message management
-- `src/donations` - donation management
-- `src/admin` - admin utilities
-- `src/migrations` - TypeORM migrations
-- `src/scripts` - sync and seed scripts
-
-## Realtime Architecture
-
-This backend uses a hybrid realtime architecture:
-
-- Redis Pub/Sub: cross-module system events (channels: `chat.system.message`, `stream.went.live`).
-- WebSocket (Socket.IO): room-based chat under namespace `/chat`, rooms named `stream:{streamId}`.
-- Server-Sent Events (SSE): per-user notifications at `GET /notifications/sse` (authenticated via JWT).
-
-Key notes:
-
-- Modules are decoupled using Redis pub/sub to avoid circular NestJS DI.
-- Follower notifications are stored in the `follows` table and SSE pushes are filtered to followers only.
-
-## Authentication
-
-Use the JWT access token as a bearer token:
-
-```text
-Authorization: Bearer <accessToken>
-```
-
-Use the access token for protected REST routes and for `GET /notifications/sse`.
-
-Use the refresh token only with `POST /auth/refresh`.
-
-For Socket.IO chat, send the access token in `socket.handshake.auth.token` or the `Authorization` header.
-
-## Notifications & Events
-
-See `docs/NOTIFICATIONS.md` for event payload schemas and examples for subscribing via SSE and connecting to WebSocket chat.
-
-## Architecture Diagram
-
-See `docs/ARCHITECTURE.md` for a brief diagram and explanation of the realtime flow.
+Continuous integration runs formatting checks, the build, unit tests, and
+integration tests for every push to `main` and every pull request.
