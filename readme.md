@@ -34,7 +34,7 @@ durable source of truth for business events.
 See the detailed implementation roadmap in
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-![Streaming Platform Architecture](streaming-platform-architecture.png)
+
 
 ## Features
 
